@@ -950,3 +950,11 @@ a{color:inherit;text-decoration:none}
 .cat-chip .cat-n,.cd-item .cat-n{margin-inline-start:auto;min-width:26px;height:22px;padding:0 7px;border-radius:99px;background:#fff;color:var(--c1);font-size:13px;font-weight:800;line-height:22px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .cd-item .cat-n{font-size:14px;height:24px;line-height:24px;min-width:30px}
 .cat-chip .cat-n{filter:none}
+
+/* إعلان «بين المراحل» (اسم الكلاس with-sp محايد لأن مانعات الإعلانات تخفي has-ad) على الكمبيوتر والتابلت: بطاقة مستقلة تحت بطاقة النتيجة وبنفس عرضها */
+.result-ov.with-sp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.result-ov.with-sp .ov-card{flex:0 1 auto;min-height:0;width:min(92%,460px)}
+.result-ov .fz-sp.fz-sp-out{flex:none;width:min(92%,460px);margin:0;padding:10px;background:#fff;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.12);animation:pop .35s .1s cubic-bezier(.3,1.6,.5,1) both;display:flex;justify-content:center}
+.result-ov .fz-sp.fz-sp-out .fz-sp-img{max-width:100%}
+.result-ov .fz-sp.fz-sp-out:not(.has-img){outline-offset:-4px}
+@media (min-width:1024px){.result-ov.with-sp{flex-direction:row;gap:22px}.result-ov.with-sp .ov-card{width:min(54%,460px)}.result-ov .fz-sp.fz-sp-out{width:min(38%,380px)}}
