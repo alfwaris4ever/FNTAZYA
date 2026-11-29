@@ -109,6 +109,14 @@ function isLive(array $c): bool {
   }
   return true;
 }
+/* انتهت الحملة: أُوقفت نهائياً، أو انقضى تاريخ نهايتها، أو اكتملت مرات ظهورها في كل المساحات */
+function isFinished(array $c): bool {
+  if (($c['ctype'] ?? 'paid') === 'filler' || !in_array($c['status'], ['active', 'paused', 'ended'], true)) return false;
+  if ($c['status'] === 'ended') return true;
+  if ($c['end'] && today() > $c['end']) return true;
+  if ($c['pricing'] !== 'daily' && (int)$c['max_impr'] > 0) { foreach (explode(',', (string)$c['slots']) as $s) if (!slotDone($c, $s)) return false; return true; }
+  return false;
+}
 /* رصيد الحملة: المستهلك والمتبقي (يشمل الضريبة بنفس نسبتها) */
 function balanceOf(array $c): array {
   $price = (float)$c['price']; $q = json_decode((string)($c['quote'] ?? ''), true) ?: [];
@@ -258,7 +266,7 @@ function advLimit(string $email): void {
   if ($a->fetchColumn() >= 6 || $b->fetchColumn() >= 30) fail('محاولات كثيرة، جرّب بعد ربع ساعة', 429);
 }
 function campaignRow(array $c): array {
-  $t = campaignTotals((int)$c['id']); $c['impr'] = (int)$t['i']; $c['clicks'] = (int)$t['c']; $c['live'] = isLive($c);
+  $t = campaignTotals((int)$c['id']); $c['impr'] = (int)$t['i']; $c['clicks'] = (int)$t['c']; $c['live'] = isLive($c); $c['finished'] = isFinished($c);
   if (($c['ctype'] ?? 'paid') !== 'filler') { $c['bal'] = balanceOf($c); $c['dev'] = devStats((int)$c['id']);
     $st = db()->prepare('SELECT slot, SUM(impr) i, SUM(clicks) c FROM ad_stats WHERE cid=? GROUP BY slot'); $st->execute([$c['id']]);
     $c['slotStats'] = []; foreach ($st->fetchAll() as $r) $c['slotStats'][$r['slot']] = ['impr' => (int)$r['i'], 'clicks' => (int)$r['c']]; }
@@ -506,6 +514,7 @@ switch ($a) {
     $vals = [$name, $u['company'], $slots, catsFrom($b['cats'] ?? []), 'image', $img, '', cleanUrl($b['link']), mb_substr(strip_tags((string)($b['alt'] ?? '')), 0, 150),
       $q['start'], $q['end'], 1, $q['pricing'] === 'cpm' ? $q['impr'] : 0, 'pending', json_encode($creatives, JSON_UNESCAPED_SLASHES), 'paid', $q['pricing'], $q['total'], (int)$u['id'], json_encode($q, JSON_UNESCAPED_UNICODE)];
     $again = $id > 0;
+    if ($id && $old['status'] === 'ended' && $status !== 'ended') db()->prepare("UPDATE ad_campaigns SET refund=0, ended_day='' WHERE id=?")->execute([$id]); // تمديد حملة منتهية: تعود للعمل من جديد
     if ($id) { $vals[] = $id; db()->prepare('UPDATE ad_campaigns SET name=?,advertiser=?,slots=?,cats=?,kind=?,img=?,html=?,link=?,alt=?,start=?,end=?,weight=?,max_impr=?,status=?,creatives=?,ctype=?,pricing=?,price=?,adv_id=?,quote=?,note=\'\',terms_at=' . time() . ' WHERE id=?')->execute($vals); }
     else { $vals[] = bin2hex(random_bytes(16)); $vals[] = time();
       db()->prepare('INSERT INTO ad_campaigns(name,advertiser,slots,cats,kind,img,html,link,alt,start,end,weight,max_impr,status,creatives,ctype,pricing,price,adv_id,quote,report_token,created,terms_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,' . time() . ')')->execute($vals); $id = (int)db()->lastInsertId(); }
