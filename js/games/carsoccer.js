@@ -32,11 +32,12 @@ G.carsoccer=(root,c)=>{
     if(rel>0){B.vx+=nx*rel*pow;B.vy+=ny*rel*pow;B.vz+=rel*(o.z>.25?.9:.25);const strong=rel*pow>700;
       puff(B.x,B.y,strong?'#fde047':'#fff',strong?14:5,strong?260:120,.4,strong?6:4);if(strong){shake=Math.max(shake,.35);beep(150,.1,'square',.09)}else if(rel>60)beep(260,.05,'square',.06)}
     B.vx+=nx*30;B.vy+=ny*30}
-  function wall(o){const m=F+20;if(o.x<m){o.x=m;o.v*=.4}if(o.x>W-m){o.x=W-m;o.v*=.4}if(o.y<m){o.y=m;o.v*=.4}if(o.y>H-m){o.y=H-m;o.v*=.4}}
+  /* لمس الحدود لا يُبطئ السيارة: تنزلق على الحد وتكمل */
+  function wall(o){const m=F+20;o.x=clamp(o.x,m,W-m);o.y=clamp(o.y,m,H-m)}
   /* تصادم السيارتين: إذا كانت إحداهما بالتيربو تدفع الأخرى وتلفّها */
   function bump(){if(Math.abs(P.z-E.z)>.5)return;const dx=E.x-P.x,dy=E.y-P.y,d=Math.hypot(dx,dy)||1;if(d>=48)return;const k=(48-d)/2,nx=dx/d,ny=dy/d;P.x-=nx*k;P.y-=ny*k;E.x+=nx*k;E.y+=ny*k;
     const sp=Math.abs(P.v)+Math.abs(E.v);if(sp>380&&(P.boosting||E.boosting)){const vic=P.boosting&&!E.boosting?E:E.boosting&&!P.boosting?P:(Math.abs(P.v)>Math.abs(E.v)?E:P),src=vic===E?P:E;
-      vic.spin=.7;vic.v=Math.abs(src.v)*.8;vic.a=Math.atan2(vic.y-src.y,vic.x-src.x);shake=.4;puff((P.x+E.x)/2,(P.y+E.y)/2,'#fde047',16,260,.45,6);beep(110,.15,'sawtooth',.08)}else{P.v*=.7;E.v*=.7}}
+      vic.spin=.7;vic.v=Math.abs(src.v)*.8;vic.a=Math.atan2(vic.y-src.y,vic.x-src.x);shake=.4;puff((P.x+E.x)/2,(P.y+E.y)/2,'#fde047',16,260,.45,6);beep(110,.15,'sawtooth',.08)}}
   function pads(dt){PADS.forEach(p=>{if(p.t>0){p.t-=dt;return}[P,E].forEach(o=>{if(p.t<=0&&Math.hypot(o.x-p.x,o.y-p.y)<34&&o.z<.3){o.boost=Math.min(100,o.boost+45);p.t=6;if(o===P)beep(880,.08,'triangle',.06);puff(p.x,p.y,'#facc15',10,140,.4,5)}})})}
   function score(me){me?pg++:ag++;A.set('.pg',pg);A.set('.ag',ag);if(me){sfx.good();csCheer()}else sfx.bad();msg=me?'⚽ هدف!':'😮 هدف للخصم';freeze=1.8;shake=.7;
     const gx=me?F:W-F;for(let i=0;i<60;i++){const a=Math.random()*6.28,s=150+Math.random()*450;parts.push({x:gx,y:B.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:1.2,l:1.2,col:['#ef4444','#facc15','#22c55e','#3b82f6','#ec4899','#fff'][i%6],sz:7,conf:1})}
