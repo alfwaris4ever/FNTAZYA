@@ -201,8 +201,9 @@ function adQuote(array $slots, string $pricing, string $start, string $end, int 
       if (!$P[$s]['daily_on']) fail('الحجز اليومي غير متاح حالياً لمساحة: ' . AD_SLOTS[$s]['t']);
       // التحقق من عدم تداخل حجز حصري آخر في نفس المساحة
       $st = db()->prepare("SELECT name, start, end FROM ad_campaigns WHERE pricing='daily' AND ctype='paid' AND status IN " . AD_HOLD . " AND id<>? AND (','||slots||',') LIKE ? AND start<=? AND end>=?");
-      $st->execute([$exceptId, '%,' . $s . ',%', $end, $start]);
-      if ($bk = $st->fetch()) fail('المساحة «' . AD_SLOTS[$s]['t'] . '» محجوزة حصرياً من ' . $bk['start'] . ' إلى ' . $bk['end'] . '. اختر أياماً أخرى غير المحجوزة');
+      $from = max($start, today()); // الأيام الماضية لا تتعارض (مهم عند تمديد حملة منتهية)
+      $st->execute([$exceptId, '%,' . $s . ',%', $end, $from]);
+      if ($end >= $from && $bk = $st->fetch()) fail('المساحة «' . AD_SLOTS[$s]['t'] . '» محجوزة حصرياً من ' . $bk['start'] . ' إلى ' . $bk['end'] . '. اختر أياماً أخرى غير المحجوزة');
       $cost = $days * $P[$s]['daily'];
       $lines[] = ['slot' => $s, 't' => AD_SLOTS[$s]['t'], 'qty' => $days, 'unit' => $P[$s]['daily'], 'desc' => "$days يوم × " . $P[$s]['daily'] . ' ' . $S['currency'] . ' لليوم', 'cost' => round($cost, 2), 'est' => $avg[$s] * $days];
     } else {
