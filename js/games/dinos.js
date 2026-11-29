@@ -25,7 +25,10 @@ G.dinos=(root,c)=>{
     x.fillStyle='#a16207';x.globalAlpha=.25;x.beginPath();x.moveTo(0,GY);for(let X=0;X<=W;X+=40)x.lineTo(X,GY-80-Math.sin((X+dist*3)*.006)*50);x.lineTo(W,GY);x.fill();x.globalAlpha=1;
     const gg=x.createLinearGradient(0,GY,0,H);gg.addColorStop(0,'#d97706');gg.addColorStop(1,'#92400e');x.fillStyle=gg;x.fillRect(0,GY,W,H-GY);
     x.fillStyle='rgba(0,0,0,.15)';for(let X=-((dist*10)%60);X<W;X+=60)x.fillRect(X,GY+18,24,5);
-    obs.forEach(o=>{if(o.k==='fly')emo(x,'🦅',o.x,GY-120+Math.sin(t*8)*6,58);else emo(x,o.k==='cactus'?'🌵':'🪨',o.x,GY-28,o.k==='cactus'?64:54);if(o.egg&&!o.eg)emo(x,'🥚',o.x,GY-150,34)});
+    /* العقبات بألوانها الكاملة (كانت تُرسم شفافة بسبب لون خطوط الطريق)، مع ظل تحتها وحدّ داكن لتكون واضحة */
+    x.fillStyle='#000';x.globalAlpha=1;obs.forEach(o=>{if(o.k!=='fly'){x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(o.x,GY+3,o.k==='rock'?30:24,7,0,0,7);x.fill();x.fillStyle='#000'}});
+    x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=6;x.shadowOffsetY=3;
+    obs.forEach(o=>{if(o.k==='fly')emo(x,'🦅',o.x,GY-120+Math.sin(t*8)*6,58);else emo(x,o.k==='cactus'?'🌵':'🪨',o.x,GY-28,o.k==='cactus'?64:54);if(o.egg&&!o.eg)emo(x,'🥚',o.x,GY-150,34)});x.restore();
     x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(140,GY+2,40*(1+y/400),8,0,0,7);x.fill();
     x.globalAlpha=inv&&Math.sin(t*30)>0?.35:1;drawDino(x,150,GY+y,t,y<0);x.globalAlpha=1;
     hintTxt(A,x,'اضغط أو المس الشاشة لتقفز فوق الصبار والصخور، واجمع البيض 🥚')});
