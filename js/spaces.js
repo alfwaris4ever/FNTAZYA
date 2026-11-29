@@ -132,7 +132,10 @@
     if (!ov) return;
     const s = await fetchSlots(['between'], g?.cat);
     if (!ov.isConnected) return;
-    const btns = ov.querySelector('.ov-btns'); if (btns) place('between', s.between, btns);
+    // الجوال: الإعلان داخل بطاقة النتيجة تحت الأزرار. الكمبيوتر والتابلت: بطاقة مستقلة تحت بطاقة النتيجة، فلا يُقص ولا يحتاج تمريراً
+    const card = ov.querySelector('.ov-card'), btns = ov.querySelector('.ov-btns');
+    if (innerWidth > 600 && card) { place('between', s.between, card); const ad = ov.querySelector('.fz-sp[data-slot="between"]'); if (ad) { ad.classList.add('fz-sp-out'); ov.classList.add('with-sp'); } }
+    else if (btns) place('between', s.between, btns);
   }
 
   const sh = showHome; window.showHome = function (cat) { const r = sh.apply(this, arguments); try { onHome(cat); } catch (e) {} return r; };
