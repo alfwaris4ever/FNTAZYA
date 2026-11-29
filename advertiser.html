@@ -94,10 +94,14 @@ const sn=()=>Object.fromEntries(ME.slots.map(s=>[s.slot,s.t]));
 function pkg(c){return c.pricing==='daily'?`👑 حجز حصري ${c.start} ← ${c.end}`:`📊 ${fmt(c.max_impr)} ظهور لكل مساحة، تبدأ ${c.start||'فوراً'}`}
 function dash(msg){const j=ME,cur=j.settings.currency,N=sn();
   app.innerHTML=`${msg||''}<div class="card"><h2>👋 أهلاً ${esc(j.adv.name)} · ${esc(j.adv.company)}</h2><button class="btn" id="nc">➕ حملة إعلانية جديدة</button></div>
-  <div class="card"><h2>📋 حملاتي</h2><div style="overflow:auto"><table><tr><th>الحملة</th><th>المساحات</th><th>الباقة</th><th>القيمة</th><th>الرصيد المتبقي</th><th>الحالة</th><th>ظهور</th><th>نقرات</th></tr>
+  <div class="card"><h2>📋 حملاتي</h2><div style="overflow:auto"><table><tr><th>الحملة</th><th>المساحات</th><th>الباقة</th><th>القيمة</th><th>الرصيد المتبقي</th><th>الحالة</th><th>ظهور</th><th>نقرات</th><th></th></tr>
   ${j.campaigns.map(c=>`<tr><td><a href="#c=${c.id}"><b>${esc(c.name)}</b></a></td><td>${c.slots.split(',').map(s=>esc(N[s]||s)).join('<br>')}</td><td>${pkg(c)}</td><td>${AdForm.money(c.price,cur)}</td><td>${c.bal?.paid?AdForm.money(c.bal.remaining,cur):'—'}</td>
-   <td><span class="st ${c.status}">${stName(c)}</span></td><td>${fmt(c.impr)}</td><td>${fmt(c.clicks)}</td></tr>`).join('')||'<tr><td colspan=8>لا توجد حملات بعد. ابدأ أول حملة الآن.</td></tr>'}</table></div><p class="note">اضغط اسم الحملة لترى تفاصيلها وحالتها.</p></div>`;
-  app.querySelector('#nc').onclick=()=>form()}
+   <td><span class="st ${c.status}">${stName(c)}</span></td><td>${fmt(c.impr)}</td><td>${fmt(c.clicks)}</td><td>${canRerun(c)?`<button class="btn sm" data-rr="${c.id}" title="حملة جديدة بنفس الإعلان، مع إمكانية تغيير الباقة والمدة والمساحات">🔁 إعادة إعلان</button>`:''}</td></tr>`).join('')||'<tr><td colspan=9>لا توجد حملات بعد. ابدأ أول حملة الآن.</td></tr>'}</table></div><p class="note">اضغط اسم الحملة لترى تفاصيلها وحالتها.</p></div>`;
+  app.querySelector('#nc').onclick=()=>form();
+  app.querySelectorAll('[data-rr]').forEach(b=>b.onclick=()=>rerun(j.campaigns.find(c=>c.id==b.dataset.rr)))}
+/* إعادة الإعلان: حملة جديدة بنفس الصور والرابط والمساحات، ويقدر يغيّر الباقة والمدة ويضيف أو يحذف مساحات. تمر بنفس المسار: مراجعة ثم فاتورة ثم تفعيل */
+const canRerun=c=>['active','paused','ended','rejected'].includes(c.status);
+function rerun(c){if(!c)return;form({name:c.name.replace(/ \(إعادة( \d+)?\)$/,'')+' (إعادة)',slots:c.slots,cats:c.cats,creatives:c.creatives,link:c.link,alt:c.alt,pricing:c.pricing,max_impr:c.max_impr},c)}
 function detail(c){const cur=ME.settings.currency,N=sn();let cr={};try{cr=JSON.parse(c.creatives||'{}')}catch(e){}
   const steps=[['pending','⏳ المراجعة'],['awaiting','💳 السداد'],['active','🚀 التشغيل']],idx=c.status==='rejected'?0:c.status==='pending'?0:c.status==='awaiting'?1:2;
   app.innerHTML=`<div class="card"><a href="#" class="note">→ كل حملاتي</a><h2 style="margin-top:6px">${esc(c.name)} <span class="st ${c.status}">${stName(c)}</span></h2>
@@ -105,7 +109,7 @@ function detail(c){const cur=ME.settings.currency,N=sn();let cr={};try{cr=JSON.p
   ${c.status==='rejected'?`<div class="rej"><b>❌ سبب الرفض:</b> ${esc(c.note||'لم يُذكر سبب')}<br><button class="btn" id="ed" style="margin-top:10px">✏️ تعديل الحملة وإعادة الإرسال</button></div>`:''}
   ${c.status==='pending'?`<p class="note">نراجع إعلانك الآن، ويصلك بريد بالفاتورة عند الموافقة. يمكنك تعديل الحملة قبل المراجعة.</p><button class="btn alt" id="ed">✏️ تعديل</button> <button class="btn alt" id="del">🗑️ حذف الطلب</button>`:''}
   ${c.status==='awaiting'?`<p>✅ تمت الموافقة على إعلانك. سدّد الفاتورة لتبدأ الحملة.</p><a class="btn" href="invoice.html?t=${c.report_token}" target="_blank">📄 عرض الفاتورة ${esc(c.invoice_no)}</a>`:''}
-  ${['active','paused','ended'].includes(c.status)?`<a class="btn" href="ad-report.html?t=${c.report_token}" target="_blank">📊 التقرير المباشر</a> ${c.invoice_no?`<a class="btn alt" href="invoice.html?t=${c.report_token}" target="_blank">📄 الفاتورة</a>`:''}`:''}</div>
+  ${['active','paused','ended'].includes(c.status)?`<a class="btn" href="ad-report.html?t=${c.report_token}" target="_blank">📊 التقرير المباشر</a> ${c.invoice_no?`<a class="btn alt" href="invoice.html?t=${c.report_token}" target="_blank">📄 الفاتورة</a>`:''} <button class="btn alt" id="rr">🔁 إعادة إعلان</button>`:''}</div>
   <div class="card"><h2>📝 تفاصيل الحملة</h2><table><tr><td style="width:130px">المساحات</td><td>${c.slots.split(',').map(s=>`<div class="ln">${esc(N[s]||s)}</div>`).join('')}</td></tr><tr><td>الأقسام</td><td>${c.cats?c.cats.split(',').map(k=>CATS[k]||k).join('، '):'كل الموقع'}</td></tr>
    <tr><td>الباقة</td><td>${pkg(c)}</td></tr><tr><td>القيمة</td><td><b>${AdForm.money(c.price,cur)}</b></td></tr><tr><td>الرابط</td><td dir="ltr"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link)}</a></td></tr>
    <tr><td>الأداء</td><td>${fmt(c.impr)} ظهور · ${fmt(c.clicks)} نقرة</td></tr></table></div>
@@ -117,12 +121,13 @@ function detail(c){const cur=ME.settings.currency,N=sn();let cr={};try{cr=JSON.p
      ${Object.entries(v).map(([d,u])=>{const ds=c.dev?.[s]?.[d]||{impr:0,clicks:0};return `<div class="im"><img src="${esc(u)}" alt=""><div class="im-s"><b>${DVN[d]||d}</b><span>${fmt(ds.impr)} ظهور</span><span>${fmt(ds.clicks)} نقرة</span></div></div>`}).join('')}</div>`}).join('')}
    <p class="note">أرقام كل صورة تُحسب حسب الجهاز الذي ظهرت عليه. الظهور قبل تفعيل هذه الميزة يظهر في مجموع المساحة فقط.</p></div>`;
   app.querySelector('#ed')?.addEventListener('click',()=>form(c));
+  app.querySelector('#rr')?.addEventListener('click',()=>rerun(c));
   app.querySelector('#del')?.addEventListener('click',async()=>{if(!confirm('حذف طلب الحملة؟'))return;await api('adv_cancel',{id:c.id}).catch(e=>alert(e.message));location.hash='';route()})}
-async function form(c={}){const j=ME,S=j.settings,cur=S.currency,cr0={};try{Object.assign(cr0,JSON.parse(c.creatives||'{}'))}catch(e){}
+async function form(c={},from=null){const j=ME,S=j.settings,cur=S.currency,cr0={};try{Object.assign(cr0,JSON.parse(c.creatives||'{}'))}catch(e){}
   const anyDaily=j.slots.some(s=>s.price.daily_on),anyCpm=j.slots.some(s=>s.price.cpm_on);
   let bk;try{bk=await api('ad_booked',{id:c.id||0},false)}catch(e){bk={booked:{},today:new Date().toISOString().slice(0,10)}}
   const minD=bk.today>(c.start||'')?bk.today:bk.today;const daily0=c.pricing==='daily'||!anyCpm;
-  app.innerHTML=`<div class="card"><div class="steps"><span>1 المساحات</span><span>2 الباقة والمدة</span><span>3 صور الإعلان</span><span>4 الإرسال</span></div><h2>${c.id?'✏️ تعديل الحملة':'➕ حملة إعلانية جديدة'}</h2>
+  app.innerHTML=`<div class="card"><div class="steps"><span>1 المساحات</span><span>2 الباقة والمدة</span><span>3 صور الإعلان</span><span>4 الإرسال</span></div><h2>${c.id?'✏️ تعديل الحملة':from?'🔁 إعادة إعلان: '+esc(from.name):'➕ حملة إعلانية جديدة'}</h2>${from?'<p class="note">نفس صور الإعلان والرابط والمساحات جاهزة. غيّر الباقة والمدة، وأضف أو احذف مساحات وصوراً كما تريد. بعد الإرسال تمر الحملة بالمراجعة ثم الفاتورة ثم التفعيل.</p>':''}
   <label>اسم الحملة<input id="nm" value="${esc(c.name)}" placeholder="مثال: عروض العودة للمدارس"></label></div>
   <form id="cf">
   <section class="card blk"><h3><span class="num">1</span> المساحات</h3><p class="note">اضغط «👁️ مشاهدة موقع الإعلان» لترى مكانه على الجوال والتابلت والكمبيوتر.</p><div id="sb"></div>
